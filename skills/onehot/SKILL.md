@@ -1,6 +1,6 @@
 ---
 name: onehot
-description: Use OneHot from code or through its MCP tools. Run decisions about text or images (a probability for each allowed outcome of a question) with POST /v1/decide, check questions with the linter, tune a decision's wording on labelled rows, train families of models on datasets that grow in versions, read the gate, and switch, keep warm or roll back families and models. Use for OneHot API, SDK and MCP work, not for general text generation or training on other platforms.
+description: Use OneHot from code or through its MCP tools. Run decisions about text or images (a probability for each allowed outcome of a question) with POST /v1/decide, check questions with the linter, train families of models on datasets that grow in versions, read the gate, and switch, keep warm or roll back families and models. Use for OneHot API, SDK and MCP work, not for general text generation or training on other platforms.
 ---
 
 # OneHot
@@ -17,8 +17,8 @@ set (`AsyncOneHot` has the same methods). Install the TypeScript client with
 variables. If the OneHot
 MCP server is connected, its tools do the same jobs: `decide`, `estimate_decide`,
 `lint_decision`, `list_recipes`, `create_dataset`, `add_dataset_rows`,
-`list_dataset_versions`, `start_prompt_tuning`, `get_prompt_tuning`, `create_family`,
-`estimate_family`, `continue_family`, `estimate_continue`, `get_fine_tune`,
+`list_dataset_versions`, `create_family`, `estimate_family`, `continue_family`,
+`estimate_continue`, `get_fine_tune`,
 `list_families`, `get_family`, `switch_family`, `keep_family_warm`, `roll_back_family`,
 `delete_family`, `list_models`, `get_model`, `model_ready`, `switch_model`,
 `keep_model_warm` and `delete_model`.
@@ -41,7 +41,7 @@ decisions = [
     {"id": "urgent", "kind": "binary", "question": "Does the ticket state a deadline within one day?"},
 ]
 print(client.lint("A sample ticket.", decisions)["warnings"])  # fix these before shipping
-answer = client.decide(ticket_text, decisions, model="kettei-core")
+answer = client.decide(ticket_text, decisions, model="kettei-fat")
 team = answer["decisions"]["team"]  # probabilities, top, p_top; policy.action: "abstain" or a team
 ```
 
@@ -61,13 +61,13 @@ team = answer["decisions"]["team"]  # probabilities, top, p_top; policy.action: 
   new key. `wait_for_warm=30` on `decide` does this for you. Keep warm keeps a model loaded
   for steady latency.
 - Code written for TypeSafe's Jev (`state`, `questions`) can move to `/v1/systemone` with a
-  OneHot key and model id. Write new code against `decide`, and do not copy Jev's
-  `confidence` into it. `/llms.txt` shows both shapes side by side.
+  OneHot key. Jev model aliases select `kettei-fat` on the hosted API. Write new code against
+  `decide`, and do not copy Jev's `confidence` into it. `/llms.txt` shows both shapes side by side.
 
 ## Send images
 
-`kettei-fat` and `kettei-chub` read pictures; core reads text only, and a call that names no model
-runs core. Call `client.decide` with `model="kettei-chub"` and
+The hosted API defaults to `kettei-fat`. Both `kettei-fat` and `kettei-chub` read pictures.
+`kettei-core` reads text only. Call `client.decide` with `model="kettei-fat"` and
 `images=[{"id": 1, "media_type": "image/jpeg", "data": <base64 of the file, no line breaks>}]`.
 Write `<image:1>` where the picture belongs in `context`, which must be a string.
 
@@ -77,29 +77,6 @@ Write `<image:1>` where the picture belongs in `context`, which must be a string
   and so is a request over 48 MiB.
 - Send pictures from code, never as base64 in `context` or through the MCP `decide` tool.
 - Ask the related questions about a picture in one request, so it uploads once.
-
-## Tune the wording before you train
-
-With 50 to 1,000 training rows asking a decision, and 5 or more for each outcome, prompt
-tuning rewrites the question, outcome descriptions and rubric, then tests the result once on
-rows it never saw. Outcome ids never change. It tunes for a base model only, core unless
-`model` names another; a family or a model by its number is refused with `base_model_only`.
-
-```python
-data = client.datasets.create("Tickets", "tickets.jsonl", idempotency_key="tickets-v1")
-job = client.prompt_tuning.create(data["id"], decision="team", idempotency_key="tune-team")
-job = client.prompt_tuning.wait(job["id"], timeout=3600)  # raises JobFailed if it fails
-result = job["result"]
-if result["verdict"] == "improved":
-    decisions[0] = result["tuned"]  # use it only when the verdict is "improved"
-```
-
-For `inconclusive` or `no_improvement`, keep the user's wording and show them
-`result["candidate"]` and `result["label_issues"]` rather than using either. A job's fee
-is held while it runs. A failed or cancelled job releases it, and so does a first test of a
-dataset's rows that proves no improvement; a rerun on rows tested before is charged when its
-test runs, whatever the verdict. `job["charge"]` says which. `cancel` is never repeated
-automatically; call `prompt_tuning.get` to see whether the job stopped.
 
 ## Train a family's first model
 
@@ -202,5 +179,5 @@ answer, so there a retried decision runs and is charged again. If you passed non
 names the key the call sent (`idempotency_key` on the SDK's `APIError`, on its `TimeoutError`
 or httpx error when a call got no answer, and in a tool's error): send that one, because a retry
 without it is a second operation and may be charged as well. A job that is still running after a wait timed out is
-still running; poll it with `fine_tuning.get` or `prompt_tuning.get`. Do not claim a trained
-model, a tuned wording, a gate result or a latency figure unless the job or response shows it.
+still running; poll it with `fine_tuning.get`. Do not claim a trained model, a gate result or
+a latency figure unless the job or response shows it.

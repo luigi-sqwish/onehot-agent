@@ -4,12 +4,13 @@ OneHot answers a question with a fixed set of outcomes and gives a probability f
 This plugin teaches a coding agent to build with it, and connects the agent to OneHot's MCP
 tools, so it can lint a question, quote it, run it and train a model on your own rows.
 
-It holds two things:
+The hosted API uses `kettei-fat` by default, including for Jev aliases. To use another model,
+name it in the request.
 
-- the `onehot` skill: how to write decisions, read the probabilities, tune the wording, train
-  a family of models and handle errors without paying twice;
-- the OneHot MCP server, `https://api.sqwish.ai/mcp`, with tools such as `decide`,
-  `estimate_decide`, `lint_decision`, `list_recipes` and `start_fine_tune`.
+The `onehot` skill explains how to write decisions, read probabilities, train a family of
+models and retry a request without paying twice. The plugin also connects your agent to
+`https://api.sqwish.ai/mcp` for tools such as `decide`, `estimate_decide`, `lint_decision`,
+`list_recipes` and `create_family`.
 
 ## Before you install
 
