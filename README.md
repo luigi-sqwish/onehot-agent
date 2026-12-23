@@ -70,8 +70,8 @@ cline mcp add onehot https://api.sqwish.ai/mcp --transport http \
   --header "Authorization: Bearer $SQWISH_API_KEY" --yes
 ```
 
-In the Cline extension, open the MCP settings file (**MCP Servers**, then **Configure**) and
-add this, with your key in place of `YOUR_API_KEY`:
+In the Cline extension, open the MCP settings file (**MCP Servers**, **Configure**, then
+**Configure MCP Servers**) and add this, with your key in place of `YOUR_API_KEY`:
 
 ```json
 {
@@ -85,9 +85,10 @@ add this, with your key in place of `YOUR_API_KEY`:
 }
 ```
 
-Cline sends headers exactly as they are written, so the file needs the key itself and not
-`${SQWISH_API_KEY}`. If your key changes, change it there too. To try it, ask Cline to list
-OneHot's models.
+Either way the settings file holds the key itself, so don't commit or share that file. If your
+key changes, change it there too. The extension also takes `${env:SQWISH_API_KEY}` in place of
+the key, if you start your editor where that is set. The CLI doesn't replace variables in
+headers. To try it, ask Cline to list OneHot's models.
 
 This connects the MCP tools. To add the skill as well, run
 `npx skills add sqwishai/onehot-agent --skill onehot`.
@@ -131,8 +132,8 @@ run `/onehot:onehot`.
 - **The agent doesn't use the skill.** Run `/onehot:onehot`, or say "using the OneHot skill".
   Check that `/plugin` lists `onehot` as enabled, then restart the agent.
 - **`/mcp` says `onehot` failed.** Start the agent from a shell where `SQWISH_API_KEY` is set.
-  In Cline, check the key in the MCP settings file instead.
   `invalid_api_key` means the key is wrong or revoked: make a new one in the console.
+  Cline leaves the OneHot tools out when the key is refused: check it in the MCP settings file.
 - **The agent invents request or response fields.** The skill is out of date. Update it, as
   below, and try again.
 - **Answers don't match what you expect.** Describe each outcome more precisely, give a way
