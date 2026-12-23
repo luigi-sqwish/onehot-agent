@@ -7,8 +7,9 @@ description: Use OneHot from code or through its MCP tools. Run decisions about 
 
 A decision is one question with a fixed set of allowed outcomes, answered with a
 probability for each outcome. One request can carry several decisions about the same
-context. The server's `/openapi.json` is the contract and `/llms.txt` is a short map of it.
-Do not invent fields.
+context. Start with the [OneHot API guide](https://api.sqwish.ai/llms.txt).
+Check field names in the [OpenAPI schema](https://api.sqwish.ai/openapi.json). Do not invent fields.
+Use the [documentation index](https://docs.sqwish.ai/llms.txt) to find examples.
 
 Install the Python client with `pip install sqwishai`. Then `from sqwishai import OneHot`
 and connect with `OneHot()`, which reads `SQWISH_API_KEY`, and `SQWISH_BASE_URL` when it is
@@ -45,14 +46,20 @@ answer = client.decide(ticket_text, decisions, model="kettei-fat")
 team = answer["decisions"]["team"]  # probabilities, top, p_top; policy.action: "abstain" or a team
 ```
 
-- `kind` is `single` (the default), `binary` or `ordinal`. An ordinal decision uses outcomes
-  `["0", "1", ...]` and a `rubric` with one line per level.
+- `kind` is `single` (the default), `binary` or `ordinal`. A binary decision's outcomes are
+  always `yes` and `no`, whatever your data calls them: send `outcomes` only to describe them,
+  as `{"yes": "...", "no": "..."}`, and ask the question so that `yes` is the label you mean,
+  such as "Is the review positive?". Answers and training targets use those names, as in
+  `"targets": {"is_positive": {"yes": 1, "no": 0}}` for a positive review. An ordinal decision uses
+  outcomes `["0", "1", ...]` and a `rubric` with one line per level.
 - Give a way out, such as `"other"`, and ask questions the positive way. The linter flags both.
 - Keep outcomes and JSON keys in their original order, because order changes what the model
   reads. Do not sort keys when you retry or move examples into training.
 - Use the probabilities as returned. Do not ask for explanations, parse text or round before
   a threshold. The base models' calibration is not measured yet (a trained version reports
   `ece` on its held-out rows), so pick thresholds on your own labelled data.
+- A new account may be limited to one call at a time. Another sent meanwhile gets `429 rate_limited`,
+  so send calls one after another until its tier allows more: https://docs.sqwish.ai/guides/limits.
 - `GET /v1/models` (or `list_models`) shows which models this server runs. `list_recipes`
   has complete requests for common jobs.
 - A version that hasn't been used for a while may still be loading. With
@@ -80,22 +87,35 @@ Write `<image:1>` where the picture belongs in `context`, which must be a string
 
 ## Train a family's first model
 
-Each example is a decide request without `model`, plus `targets` (a probability for every
-outcome, summing to 1) or `rewards` (a reward for every outcome, never a single logged
-reward). A family starts on 100 to 10,000 training rows, and its gate needs 30 held-out decisions
+Each example is a decide request without `model`, `fallback` or a decision's `policy`, plus
+`targets` (a probability for every outcome, summing to 1) or `rewards` (a reward for every
+outcome, never a single logged reward). A family starts on 100 to 100,000 training rows, and its gate needs 30 held-out decisions
 to judge, so give it enough rows: about a fifth of the contexts are held out. To choose the
 held-out rows yourself, pass `training=` and `evaluation=` instead of the one file.
 
+Quote each fine-tune, including a continuation, before starting it. Each paid job costs one
+fixed fee plus the charge for trained tokens. See https://docs.sqwish.ai/guides/pricing.
+Show the account's actual `price_usd` and, when present, `fixed_fee_usd`
+and `token_cost_usd`. Use the quoted total unchanged, even if zero. Start only once the user
+says yes to that quote, or when it is within a budget they approved. On `price_changed`, get a
+fresh quote before proceeding.
+
 ```python
 data = client.datasets.create("Tickets", "tickets.jsonl", idempotency_key="tickets-v1")
-job = client.families.create("router", data["id"], idempotency_key="router-v1")
+quote = client.families.estimate("router", data["id"])
+print(quote)
+```
+
+Use the quoted dataset version to start the job.
+
+```python
+job = client.families.create("router", data["id"], dataset_version=quote["dataset_version"],
+                             max_price_usd=quote["price_usd"], idempotency_key="router-v1")
 job = client.fine_tuning.wait(job["id"], timeout=6 * 3600)  # raises JobFailed on failure
 ```
 
-No labels yet? Upload the real queries with `labeling.sources.upload`, create a
-`labeling.jobs` run with `teacher_models`, review the results page by page, then `finalize`
-the row indices you accept into a dataset. Teacher votes are labels, not calibrated
-confidence, and teachers must not invent questions or outcomes.
+The rows need labels the user already has. OneHot's teacher labelling and prompt tuning are switched
+off, so don't offer them.
 
 `family="router"` names a new family: a name already taken gets `family_exists`. Pass
 `start_from="router@2"` to start it from one of your models instead of core; then only
@@ -104,11 +124,20 @@ decisions about contexts that model's line didn't train on count toward the 30. 
 
 ## Add rows and train its next model
 
-Add the new rows to the family's dataset as its next version, then continue the family:
+A continuation is a separate job. At standard rates, starter credit alone cannot cover both jobs.
+If the user wants a second model, add the rows and quote the continuation.
 
 ```python
 client.datasets.add_rows(data["id"], new_rows, idempotency_key="tickets-v2")  # a list, or a JSONL file's path
-job = client.families.continue_("router", idempotency_key="router-next")
+quote = client.families.estimate_continue("router")
+print(quote)
+```
+
+Check the new quote against the remaining budget and available credit before starting.
+
+```python
+job = client.families.continue_("router", dataset_version=quote["dataset_version"],
+                                max_price_usd=quote["price_usd"], idempotency_key="router-next")
 job = client.fine_tuning.wait(job["id"], timeout=6 * 3600)
 ```
 
@@ -124,10 +153,11 @@ It trains from the family's latest model on the rows added since the family last
 with as many earlier rows mixed in to reduce forgetting. Without new rows it gets
 `no_new_data`, and with fewer than 30 new held-out decisions `not_enough_evaluation_data`.
 
-It trains on the dataset's newest version. To train on an earlier one, name it:
-`client.families.continue_("router", dataset_version=2)`, or `dataset_version` on the
-`continue_family` tool. The rows added after it stay new for the next model. It must be newer
-than the version the family's last finished job trained on, or it gets `no_new_data`.
+By default, the quote uses the newest version. To choose an earlier one, call
+`client.families.estimate_continue("router", dataset_version=2)` or set `dataset_version` on
+the `estimate_continue` tool. Pass the quoted version and total to `continue_` or
+`continue_family` as `dataset_version` and `max_price_usd`. Later rows stay new for the next
+model. The API returns `no_new_data` if the last finished job used that version or a newer one.
 
 ## Read the gate
 
@@ -146,9 +176,9 @@ family = client.families.get("router")
 family["served"]["ref"]  # such as "router@2": what calls to "router" get; family["latest"] is the newest
 ```
 
-A family that is switched on serves its latest model. The server loads and probes the latest
-model, then moves the family to it at its next check, every 30 seconds, so a model that just
-joined may not answer `router` yet: wait until `served` is the latest. If it stays behind,
+A new family starts switched on, and a family that is switched on serves its latest model. The
+server loads and probes the latest model, then moves the family to it at its next check, every 30
+seconds, so a model that just joined may not answer `router` yet: wait until `served` is the latest. If it stays behind,
 read `family["move"]["waiting_for"]`: `place` means the account has no place left for it, so
 tell the user, who can switch a model off or move to a higher tier; `warm_place` means a
 kept-warm family's move would keep more models warm than the tier allows, so tell the user,
