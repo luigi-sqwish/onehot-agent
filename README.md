@@ -61,6 +61,33 @@ npx skills add sqwishai/onehot-agent --skill onehot
 Add `-g` to install it for every project. That installs the skill only. Connect the MCP
 server with the steps for your agent on the [Agents page](https://docs.sqwish.ai/agent-skills).
 
+## Install in Cline
+
+With the Cline CLI, run this in a shell where `SQWISH_API_KEY` is set:
+
+```sh
+cline mcp add onehot https://api.sqwish.ai/mcp --transport http \
+  --header "Authorization: Bearer $SQWISH_API_KEY" --yes
+```
+
+In the Cline extension, open the MCP settings file (**MCP Servers**, then **Configure**) and
+add this, with your key in place of `YOUR_API_KEY`:
+
+```json
+{
+  "mcpServers": {
+    "onehot": {
+      "type": "streamableHttp",
+      "url": "https://api.sqwish.ai/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+Cline sends headers exactly as they are written, so the file needs the key itself and not
+`${SQWISH_API_KEY}`. To try it, ask Cline to list OneHot's models.
+
 ## Or ask your agent to install it
 
 Paste this into your agent:
