@@ -57,7 +57,8 @@ To offer it to everyone who works in a repository, add this to the repository's
 1. Open the **Powers** panel and choose **Add Custom Power**.
 2. Choose **Import power from a repository URL** and paste `https://github.com/sqwishai/onehot-agent`.
 
-Kiro reads the key from `SQWISH_API_KEY`. The power adds the skill and the MCP tools.
+Kiro reads the key from `SQWISH_API_KEY`: approve that variable if it asks. The power adds the
+skill and the MCP tools.
 
 ## Install in Codex, Cursor and other agents
 
@@ -130,12 +131,13 @@ to run `/reload-plugins` to use it. To update by hand instead:
 claude plugin update onehot@sqwish
 ```
 
-With the `skills` installer, run `npx skills update onehot`.
+With the `skills` installer, run `npx skills update onehot`. In Kiro, open the power and choose
+**Check for updates**.
 
 ## Another server
 
-`SQWISH_BASE_URL` points the MCP server somewhere else, such as a local preview at
-`http://127.0.0.1:8080`. Left unset, it is `https://api.sqwish.ai`.
+In Claude Code, `SQWISH_BASE_URL` points the MCP server somewhere else, such as a local preview
+at `http://127.0.0.1:8080`. Left unset, it is `https://api.sqwish.ai`.
 
 ## Help
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "onehot",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Build with OneHot: a probability for each outcome of a question. The skill and the MCP tools in one install.",
   "author": {
     "name": "Sqwish",
