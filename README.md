@@ -52,6 +52,13 @@ To offer it to everyone who works in a repository, add this to the repository's
 }
 ```
 
+## Install in Kiro
+
+1. Open the **Powers** panel and choose **Add Custom Power**.
+2. Choose **Import power from GitHub** and paste `https://github.com/sqwishai/onehot-agent`.
+
+Kiro reads the key from `SQWISH_API_KEY`. The power adds the skill and the MCP tools.
+
 ## Install in Codex, Cursor and other agents
 
 ```sh
