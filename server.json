@@ -3,7 +3,7 @@
   "name": "io.github.sqwishai/onehot",
   "title": "OneHot",
   "description": "Ask a question with a fixed set of outcomes and get a probability for each one",
-  "version": "1.0.0",
+  "version": "0.1.5",
   "websiteUrl": "https://docs.sqwish.ai/agent-skills",
   "repository": {
     "url": "https://github.com/sqwishai/onehot-agent",

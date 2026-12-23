@@ -1,6 +1,7 @@
 # Lists OneHot's hosted MCP server on registry.modelcontextprotocol.io from server.json.
-# Run it from the Actions tab on main. The registry never takes the same version twice, so
-# raise "version" in server.json before each run.
+# Run it from the Actions tab on main. The registry never takes the same version twice, and a
+# published one can be hidden but not edited or erased. "version" in server.json is the plugin's
+# version, so raise both to list a change.
 name: Publish to the MCP registry
 
 on:
@@ -36,5 +37,6 @@ jobs:
           tar xzf "$archive" mcp-publisher
       - name: Publish server.json
         run: |
+          jq -e --arg v "$(jq -r .version .claude-plugin/plugin.json)" '.version == $v' server.json
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
