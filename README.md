@@ -139,6 +139,8 @@ With the `skills` installer, run `npx skills update onehot`.
 
 ## Help
 
+- Support: [help@sqwish.ai](mailto:help@sqwish.ai)
+- [Privacy policy](https://console.sqwish.ai/privacy)
 - Docs: [docs.sqwish.ai](https://docs.sqwish.ai)
 - The API's contract: [openapi.json](https://api.sqwish.ai/openapi.json) and the short guide,
   [llms.txt](https://api.sqwish.ai/llms.txt)
