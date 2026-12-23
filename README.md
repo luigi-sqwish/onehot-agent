@@ -86,7 +86,11 @@ add this, with your key in place of `YOUR_API_KEY`:
 ```
 
 Cline sends headers exactly as they are written, so the file needs the key itself and not
-`${SQWISH_API_KEY}`. To try it, ask Cline to list OneHot's models.
+`${SQWISH_API_KEY}`. If your key changes, change it there too. To try it, ask Cline to list
+OneHot's models.
+
+This connects the MCP tools. To add the skill as well, run
+`npx skills add sqwishai/onehot-agent --skill onehot`.
 
 ## Or ask your agent to install it
 
@@ -97,7 +101,8 @@ Install the OneHot skill from https://github.com/sqwishai/onehot-agent. In Claud
 `claude plugin install onehot --marketplace sqwishai/onehot-agent`. In any other agent, run
 `npx skills add sqwishai/onehot-agent --skill onehot`, then connect the MCP server at
 https://api.sqwish.ai/mcp with the header `Authorization: Bearer ${SQWISH_API_KEY}`, as
-https://docs.sqwish.ai/agent-skills shows for this agent. Use only one of the two. If neither
+https://docs.sqwish.ai/agent-skills shows for this agent. In Cline, connect it with the steps
+under "Install in Cline" in that repository's README. Use only one of the two. If neither
 works here, read https://github.com/sqwishai/onehot-agent/blob/main/skills/onehot/SKILL.md
 and follow it.
 ```
@@ -126,6 +131,7 @@ run `/onehot:onehot`.
 - **The agent doesn't use the skill.** Run `/onehot:onehot`, or say "using the OneHot skill".
   Check that `/plugin` lists `onehot` as enabled, then restart the agent.
 - **`/mcp` says `onehot` failed.** Start the agent from a shell where `SQWISH_API_KEY` is set.
+  In Cline, check the key in the MCP settings file instead.
   `invalid_api_key` means the key is wrong or revoked: make a new one in the console.
 - **The agent invents request or response fields.** The skill is out of date. Update it, as
   below, and try again.
